@@ -101,6 +101,59 @@ Native iOS subscriber sample:
 docs/ios/MyPetStreamSubscriber.swift
 ```
 
+## LiveKit Dev Stack
+
+The next live-video path uses LiveKit for WebRTC/H.264 media and keeps this Spring app as the control plane for session state and access tokens.
+
+Start the local SFU and TURN server:
+
+```bash
+docker compose -f docker-compose.livekit.yml up
+```
+
+Defaults:
+
+```text
+LiveKit URL: ws://localhost:7880
+API key: devkey
+API secret: devsecret
+TURN: localhost:3478
+```
+
+Create a live session:
+
+```bash
+curl -X POST http://localhost:8080/api/lives \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"My Pet Live","hostUserId":"mac-host"}'
+```
+
+Start as the Mac host and receive a publisher token:
+
+```bash
+curl -X POST http://localhost:8080/api/lives/<live-id>/start \
+  -H 'Content-Type: application/json' \
+  -d '{"hostUserId":"mac-host"}'
+```
+
+Join as a mobile viewer and receive a subscriber token:
+
+```bash
+curl -X POST http://localhost:8080/api/lives/<live-id>/join \
+  -H 'Content-Type: application/json' \
+  -d '{"userId":"iphone-1","role":"VIEWER"}'
+```
+
+End the live session:
+
+```bash
+curl -X POST http://localhost:8080/api/lives/<live-id>/end \
+  -H 'Content-Type: application/json' \
+  -d '{"hostUserId":"mac-host"}'
+```
+
+Current implementation stores live sessions in memory. Replace `LiveSessionService` storage with a database repository when persistence is needed; the REST contract can stay stable.
+
 ## WebSocket Protocol
 
 Endpoint:
