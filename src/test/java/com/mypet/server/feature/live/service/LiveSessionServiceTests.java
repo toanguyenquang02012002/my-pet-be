@@ -16,7 +16,11 @@ class LiveSessionServiceTests {
     void hostCanStartAndViewerCanJoinRunningLive() {
         Clock clock = Clock.fixed(Instant.parse("2030-06-13T08:00:00Z"), ZoneOffset.UTC);
         LiveKitTokenService tokenService = new LiveKitTokenService("devkey", "devsecret", 3600, clock);
-        LiveSessionService service = new LiveSessionService(tokenService, "ws://localhost:7880", clock);
+        LiveSessionService service = new LiveSessionService(
+                tokenService,
+                "ws://localhost:7880",
+                clock,
+                new LiveTokenCache(clock));
 
         var session = service.create("My Pet Live", "host-1");
         var hostToken = service.start(session.id(), "host-1");
@@ -33,7 +37,11 @@ class LiveSessionServiceTests {
     void viewerCanJoinCurrentRunningLiveWithoutKnowingLiveId() {
         Clock clock = Clock.fixed(Instant.parse("2030-06-13T08:00:00Z"), ZoneOffset.UTC);
         LiveKitTokenService tokenService = new LiveKitTokenService("devkey", "devsecret", 3600, clock);
-        LiveSessionService service = new LiveSessionService(tokenService, "ws://localhost:7880", clock);
+        LiveSessionService service = new LiveSessionService(
+                tokenService,
+                "ws://localhost:7880",
+                clock,
+                new LiveTokenCache(clock));
 
         var session = service.create("My Pet Live", "host-1");
         service.start(session.id(), "host-1");
@@ -47,7 +55,11 @@ class LiveSessionServiceTests {
     void viewerCannotJoinBeforeLiveStarts() {
         Clock clock = Clock.fixed(Instant.parse("2030-06-13T08:00:00Z"), ZoneOffset.UTC);
         LiveKitTokenService tokenService = new LiveKitTokenService("devkey", "devsecret", 3600, clock);
-        LiveSessionService service = new LiveSessionService(tokenService, "ws://localhost:7880", clock);
+        LiveSessionService service = new LiveSessionService(
+                tokenService,
+                "ws://localhost:7880",
+                clock,
+                new LiveTokenCache(clock));
 
         var session = service.create("My Pet Live", "host-1");
 

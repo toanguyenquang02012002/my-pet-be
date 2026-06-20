@@ -90,8 +90,7 @@ public class ChatRoomService {
                 sender.role(),
                 text,
                 inbound.success(),
-                sentAt
-        );
+                sentAt);
         appendHistory(message);
 
         send(sender, new ChatOutboundMessage(
@@ -106,8 +105,7 @@ public class ChatRoomService {
                 true,
                 sentAt,
                 null,
-                null
-        ));
+                null));
 
         broadcast(sender.roomId(), new ChatOutboundMessage(
                 type,
@@ -121,8 +119,7 @@ public class ChatRoomService {
                 inbound.success(),
                 sentAt,
                 null,
-                null
-        ));
+                null));
     }
 
     private void broadcastTyping(ChatClient sender, ChatInboundMessage inbound) {
@@ -138,8 +135,7 @@ public class ChatRoomService {
                 null,
                 Instant.now(),
                 null,
-                null
-        ));
+                null));
     }
 
     private void sendRecentHistory(ChatClient client) {
@@ -162,16 +158,14 @@ public class ChatRoomService {
                     item.success(),
                     item.sentAt(),
                     null,
-                    null
-            ));
+                    null));
         }
     }
 
     private void appendHistory(ChatMessage message) {
         List<ChatMessage> history = recentMessagesByRoom.computeIfAbsent(
                 message.roomId(),
-                ignored -> java.util.Collections.synchronizedList(new ArrayList<>())
-        );
+                ignored -> java.util.Collections.synchronizedList(new ArrayList<>()));
         synchronized (history) {
             history.add(message);
             while (history.size() > MAX_MESSAGE_HISTORY) {
@@ -184,6 +178,22 @@ public class ChatRoomService {
         rooms.getOrDefault(roomId, Map.of())
                 .values()
                 .forEach(client -> send(client, outbound));
+    }
+
+    public void broadcastClientConnected(ChatClient client) {
+        broadcast(client.roomId(), new ChatOutboundMessage(
+                "client_connected",
+                client.roomId(),
+                null,
+                null,
+                client.clientId(),
+                client.role(),
+                null,
+                null,
+                true,
+                Instant.now(),
+                null,
+                null));
     }
 
     private void broadcastExcept(String roomId, String excludedSessionId, ChatOutboundMessage outbound) {
@@ -207,8 +217,7 @@ public class ChatRoomService {
                 false,
                 Instant.now(),
                 code,
-                message
-        ));
+                message));
     }
 
     private void send(ChatClient client, ChatOutboundMessage outbound) {

@@ -1,10 +1,9 @@
 package com.mypet.server.feature.live.viewmodel;
 
 import com.mypet.server.feature.live.model.LiveRole;
-import jakarta.validation.constraints.NotBlank;
 
 public record JoinLiveRequest(
-        @NotBlank String userId,
+        String userId,
         LiveRole role
 ) {
     public LiveRole resolvedRole() {

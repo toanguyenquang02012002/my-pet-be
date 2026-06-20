@@ -21,19 +21,21 @@ public class LiveSessionService {
     private final LiveKitTokenService tokenService;
     private final String liveKitUrl;
     private final Clock clock;
+    private final LiveTokenCache tokenCache;
 
     @Autowired
     public LiveSessionService(
             LiveKitTokenService tokenService,
-            @Value("${mypet.livekit.url}") String liveKitUrl
-    ) {
-        this(tokenService, liveKitUrl, Clock.systemUTC());
+            @Value("${mypet.livekit.url}") String liveKitUrl,
+            LiveTokenCache tokenCache) {
+        this(tokenService, liveKitUrl, Clock.systemUTC(), tokenCache);
     }
 
-    LiveSessionService(LiveKitTokenService tokenService, String liveKitUrl, Clock clock) {
+    LiveSessionService(LiveKitTokenService tokenService, String liveKitUrl, Clock clock, LiveTokenCache tokenCache) {
         this.tokenService = tokenService;
         this.liveKitUrl = liveKitUrl;
         this.clock = clock;
+        this.tokenCache = tokenCache;
     }
 
     public LiveSession create(String title, String hostUserId) {
@@ -101,16 +103,20 @@ public class LiveSessionService {
     }
 
     private LiveTokenResponse tokenResponse(LiveSession session, String userId, LiveRole role) {
-        return new LiveTokenResponse(
-                session.id(),
-                session.roomName(),
-                liveKitUrl,
-                tokenService.token(session.roomName(), userId, role),
-                role,
-                tokenService.canPublish(role),
-                true,
-                session.status()
-        );
+        return tokenCache.get(session.id(), userId, role)
+                .orElseGet(() -> {
+                    LiveTokenResponse response = new LiveTokenResponse(
+                            session.id(),
+                            session.roomName(),
+                            liveKitUrl,
+                            tokenService.token(session.roomName(), userId, role),
+                            role,
+                            tokenService.canPublish(role),
+                            true,
+                            session.status());
+                    tokenCache.put(session.id(), userId, role, response);
+                    return response;
+                });
     }
 
     private LiveSession require(String liveId) {

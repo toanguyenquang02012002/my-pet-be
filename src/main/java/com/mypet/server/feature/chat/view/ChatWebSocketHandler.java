@@ -39,6 +39,19 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         }
 
         chatRoomService.join(roomId, clientId, role, session);
+
+        String payload = """
+                {
+                  "type":"client_connected",
+                  "roomId":"%s",
+                  "clientId":"%s",
+                  "role":"%s"
+                }
+                """.formatted(roomId, clientId, role);
+        session.sendMessage(new TextMessage(payload));
+
+        ChatClient client = chatRoomService.join(roomId, clientId, role, session);
+        chatRoomService.broadcastClientConnected(client);
     }
 
     @Override
@@ -58,8 +71,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                     null,
                     "Không đọc được message JSON: " + exception.getMessage(),
                     null,
-                    false
-            ));
+                    false));
         }
     }
 
