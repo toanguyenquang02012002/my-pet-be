@@ -56,4 +56,22 @@ public class LiveKitTokenService {
     public boolean canPublish(LiveRole role) {
         return role == LiveRole.HOST || role == LiveRole.CO_HOST || role == LiveRole.MODERATOR;
     }
+
+    // step 1 tạo token
+    public String egressToken(String roomName) {
+        Instant now = clock.instant();
+
+        Map<String, Object> videoGrant = new LinkedHashMap<>();
+        videoGrant.put("roomRecord", true);
+        videoGrant.put("room", roomName);
+
+        return JWT.create()
+                .withIssuer(apiKey)
+                .withSubject("egress")
+                .withIssuedAt(Date.from(now))
+                .withNotBefore(Date.from(now))
+                .withExpiresAt(Date.from(now.plusSeconds(tokenTtlSeconds)))
+                .withClaim("video", videoGrant)
+                .sign(Algorithm.HMAC256(apiSecret));
+    }
 }

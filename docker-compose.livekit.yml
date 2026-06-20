@@ -1,13 +1,50 @@
+# services:
+#   livekit:
+#     image: livekit/livekit-server:v1.8.4
+#     command: --config /etc/livekit/livekit.yaml
+#     ports:
+#       - "7880:7880"
+#       - "7881:7881"
+#       - "50000-50100:50000-50100/udp"
+#     volumes:
+#       - ./infra/livekit/livekit.yaml:/etc/livekit/livekit.yaml:ro
+
+#   coturn:
+#     image: coturn/coturn:4.6
+#     command: -c /etc/coturn/turnserver.conf
+#     ports:
+#       - "3478:3478/tcp"
+#       - "3478:3478/udp"
+#     volumes:
+#       - ./infra/livekit/coturn.conf:/etc/coturn/turnserver.conf:ro
 services:
+  redis:
+    image: redis:7-alpine
+
   livekit:
     image: livekit/livekit-server:v1.8.4
     command: --config /etc/livekit/livekit.yaml
+    depends_on:
+      - redis
     ports:
       - "7880:7880"
       - "7881:7881"
       - "50000-50100:50000-50100/udp"
     volumes:
       - ./infra/livekit/livekit.yaml:/etc/livekit/livekit.yaml:ro
+
+  egress:
+    image: livekit/egress:v1.8.4
+    depends_on:
+      - livekit
+      - redis
+    environment:
+      - EGRESS_CONFIG_FILE=/etc/livekit/egress.yaml
+    cap_add:
+      - SYS_ADMIN
+    volumes:
+      - ./infra/livekit/egress.yaml:/etc/livekit/egress.yaml:ro
+      - ./egress-output:/out
 
   coturn:
     image: coturn/coturn:4.6

@@ -18,14 +18,18 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import com.mypet.server.feature.live.service.LiveEgressService;
+import com.mypet.server.feature.live.viewmodel.LivePlaybackResponse;
 
 @RestController
 @RequestMapping("/api/lives")
 public class LiveController {
     private final LiveSessionService liveSessionService;
+    private final LiveEgressService liveEgressService;
 
-    public LiveController(LiveSessionService liveSessionService) {
+    public LiveController(LiveSessionService liveSessionService, LiveEgressService liveEgressService) {
         this.liveSessionService = liveSessionService;
+        this.liveEgressService = liveEgressService;
     }
 
     @PostMapping
@@ -47,24 +51,21 @@ public class LiveController {
     @PostMapping("/{liveId}/start")
     public LiveTokenResponse start(
             @PathVariable String liveId,
-            @Valid @RequestBody StartLiveRequest request
-    ) {
+            @Valid @RequestBody StartLiveRequest request) {
         return liveSessionService.start(liveId, request.hostUserId());
     }
 
     @PostMapping("/{liveId}/join")
     public LiveTokenResponse join(
             @PathVariable String liveId,
-            @Valid @RequestBody JoinLiveRequest request
-    ) {
+            @Valid @RequestBody JoinLiveRequest request) {
         return liveSessionService.join(liveId, request.userId(), request.resolvedRole());
     }
 
     @PostMapping("/{liveId}/end")
     public LiveSessionViewModel end(
             @PathVariable String liveId,
-            @Valid @RequestBody EndLiveRequest request
-    ) {
+            @Valid @RequestBody EndLiveRequest request) {
         return LiveSessionViewModel.from(liveSessionService.end(liveId, request.hostUserId()));
     }
 
@@ -74,9 +75,25 @@ public class LiveController {
         return exception.getMessage();
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
+    @ExceptionHandler({ IllegalArgumentException.class, IllegalStateException.class })
     @ResponseStatus(HttpStatus.CONFLICT)
     public String conflict(RuntimeException exception) {
         return exception.getMessage();
+    }
+
+    @PostMapping("/{liveId}/egress/start")
+    public LivePlaybackResponse startEgress(@PathVariable String liveId) {
+        return liveEgressService.startRecording(liveId);
+    }
+
+    @PostMapping("/{liveId}/egress/stop")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void stopEgress(@PathVariable String liveId) {
+        liveEgressService.stop(liveId);
+    }
+
+    @GetMapping("/{liveId}/playback")
+    public LivePlaybackResponse playback(@PathVariable String liveId) {
+        return liveEgressService.get(liveId);
     }
 }
